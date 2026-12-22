@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /admin.html
+Disallow: /veille.html
 Disallow: /press/a-programmer/
 Allow: /
 

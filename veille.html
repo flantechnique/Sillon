@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sillon · à poster</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/fraunces.woff2) format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 400 800; font-display: swap; src: url(fonts/fraunces-italic.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/dmsans.woff2) format('woff2'); }
+:root {
+  --paper: #f4e9d4; --card: #fbf4e6; --ink: #241b14; --ink-soft: #6b5a4a; --muted: #7a6858;
+  --tomato: #e4572e; --mustard: #e9b44c; --line: rgba(36, 27, 20, .16);
+  --serif: 'Fraunces', Georgia, serif; --sans: 'DM Sans', system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.45 var(--sans); padding: 22px 16px 70px; }
+main { max-width: 640px; margin: 0 auto; }
+h1 { font: italic 750 34px/1.1 var(--serif); color: var(--tomato); text-shadow: 2px 2px 0 var(--ink); }
+h2 { font: 700 21px/1.2 var(--serif); margin: 34px 0 4px; }
+.note { color: var(--muted); font-size: 14px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+button, .btn { font: 700 15px var(--sans); color: var(--ink); padding: 11px 16px; min-height: 44px; border: 2px solid var(--ink); border-radius: 99px; background: var(--card); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.main { background: var(--mustard); box-shadow: 2px 2px 0 var(--ink); }
+.plain { border-color: transparent; background: none; padding: 11px 8px; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.post { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 16px; margin-top: 16px; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 14px; color: var(--ink-soft); }
+.meta b { color: var(--ink); }
+.body { margin: 8px 0 14px; overflow-wrap: anywhere; white-space: pre-line; }
+label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+textarea, input { width: 100%; font: 16px/1.4 var(--sans); color: var(--ink); background: #fffaf0; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; }
+.count { font-size: 13px; color: var(--muted); text-align: right; }
+.count.over { color: #b3341a; font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.row .main { flex: 1 1 170px; }
+.searches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
+.searches .btn { border-radius: 12px; justify-content: flex-start; font-weight: 500; }
+.paste { display: flex; gap: 8px; margin-top: 10px; }
+.paste input { min-width: 0; }
+.empty { margin-top: 14px; padding: 16px; border: 2px dashed var(--line); border-radius: 14px; color: var(--ink-soft); }
+#toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 99px; font-size: 14px; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); }
+#toast button { min-height: 0; padding: 0; border: 0; background: none; color: var(--mustard); }
+#login { max-width: 420px; margin: 16vh auto 0; text-align: center; }
+#login form { display: flex; gap: 8px; margin-top: 18px; }
+#err { color: #b3341a; font-weight: 700; margin-top: 12px; }
+:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>À poster</h1>
+  <p class="note">Page privée. Colle la clé du tableau de bord.</p>
+  <form id="loginForm"><input id="key" type="password" autocomplete="off" aria-label="Clé"><button class="main">Ouvrir</button></form>
+  <p id="err" role="alert"></p>
+</div>
+
+<main id="app" hidden>
+  <div class="top"><h1>À poster</h1><a class="plain btn" href="admin.html">Statistiques</a></div>
+  <p class="note" id="info"></p>
+  <div id="list"></div>
+
+  <h2>Chercher sur X</h2>
+  <p class="note">Ouvre une recherche des trois derniers jours. Copie le lien d'un post qui te plaît, puis colle-le ici.</p>
+  <form class="paste" id="paste"><input id="link" type="url" inputmode="url" placeholder="Lien du post" aria-label="Lien du post"><button class="main">Préparer</button></form>
+  <div id="manual"></div>
+  <div class="searches" id="searches"></div>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const SB_URL = 'https://nqigjixiqtaavfscqhag.supabase.co';
+const SB_KEY = 'sb_publishable_il0mHmr3JCISQaX-QeevDg_tKOmG3E4';
+const KEY_STORE = 'sillon.adminKey'; // même clé que admin.html
+const $ = id => document.getElementById(id);
+const fromHash = location.hash.match(/k=([\w-]+)/);
+if (fromHash) { try { localStorage.setItem(KEY_STORE, fromHash[1]); } catch {} history.replaceState(null, '', location.pathname); }
+const getKey = () => { try { return localStorage.getItem(KEY_STORE); } catch { return null; } };
+
+async function rpc(name, args = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_secret: getKey(), ...args }),
+  });
+  if (!r.ok) throw Object.assign(new Error(r.status === 401 || r.status === 403 ? 'Clé refusée.' : 'Connexion impossible (' + r.status + ').'), { denied: r.status === 401 || r.status === 403 });
+  return r.status === 204 ? null : r.json();
+}
+
+/* ---- Réponses : une phrase selon le sujet, et un vrai titre tiré au hasard dans la réserve de Sillon ---- */
+const IDEAS = {
+  demande: [
+    'Zero taste involved, just dice: "{t}" by {a}. If it is terrible, blame the dice. {l}',
+    'The dice recommend "{t}" by {a}. No idea if you will like it, that is the fun part. {l}',
+    'Here is one nobody will suggest: "{t}" by {a}. Picked at random from the whole catalogue. {l}',
+  ],
+  algo: [
+    'We gave up on algorithms and got dice instead. They just rolled "{t}" by {a}. {l}',
+    'Your algorithm knows you too well. Ours has never met you. It picked "{t}" by {a}. {l}',
+    'The cure for the same 20 songs is a random one. Today: "{t}" by {a}. {l}',
+  ],
+  ia: [
+    'Sillon plays random music made by people, and skips the content farms. Today it found "{t}" by {a}. {l}',
+    'Meanwhile, the dice found some people playing music: "{t}" by {a}. {l}',
+  ],
+  fr: [
+    'Sans algorithme, juste un dé : « {t} », de {a}. Si c\'est raté, c\'est la faute du dé. {l}',
+    'Le dé est tombé sur « {t} », de {a}. Personne ne te l\'aurait conseillé, c\'est le principe. {l}',
+  ],
+};
+IDEAS.autre = IDEAS.algo;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const isFr = s => (s.match(/\b(le|la|les|des|est|une|pour|dans|qui|que|avec|sur|pas|musique)\b/gi) || []).length >= 3;
+
+const jsonp = url => new Promise((ok, ko) => {
+  const cb = 'dz' + Math.random().toString(36).slice(2), s = document.createElement('script');
+  const end = f => v => { clearTimeout(t); delete window[cb]; s.remove(); f(v); };
+  const t = setTimeout(() => end(ko)(new Error('délai')), 8000);
+  window[cb] = end(ok); s.onerror = end(ko);
+  s.src = `${url}?output=jsonp&callback=${cb}`; document.head.append(s);
+});
+let pool = null;
+async function randomTrack() {
+  pool ||= (async () => { const { chunks } = await (await fetch('pool/index.json')).json(); return (await fetch(`pool/${Math.floor(Math.random() * chunks)}.json`)).json(); })().catch(e => { pool = null; throw e; });
+  const p = await pool, list = Array.isArray(p) ? p : p.tracks;
+  for (let k = 0; k < 8; k++) {
+    try {
+      const t = await jsonp('https://api.deezer.com/track/' + pick(list).i);
+      if (t.preview && !t.explicit_lyrics && t.title.length < 45 && t.artist.name.length < 40) return t;
+    } catch {}
+  }
+  throw new Error('Deezer ne répond pas');
+}
+let lastIdea = '';
+async function idea(item) {
+  const t = await randomTrack();
+  const set = IDEAS[item.network !== 'actu' && isFr(item.body || '') ? 'fr' : item.theme] || IDEAS.algo;
+  const m = pick(set.filter(x => x !== lastIdea)); lastIdea = m;
+  return m.replace('{t}', () => t.title).replace('{a}', () => t.artist.name).replace('{l}', 'sillon.cloud/?t=' + t.id);
+}
+
+/* ---- Cartes ---- */
+const NET = { x: 'X', bluesky: 'Bluesky', actu: 'Article' };
+const enc = encodeURIComponent;
+const ago = d => { const h = (Date.now() - Date.parse(d)) / 36e5; return h < 1 ? 'à l\'instant' : h < 24 ? `il y a ${Math.round(h)} h` : `il y a ${Math.round(h / 24)} j`; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// X compte 23 signes pour tout lien
+const xLen = s => [...s.replace(/(https?:\/\/)?sillon\.cloud\S*/g, 'x'.repeat(23))].length;
+
+async function copy(s) { try { await navigator.clipboard.writeText(s); return true; } catch { return false; } }
+
+function card(item, onEnd) {
+  const c = el('article', 'post'), meta = el('div', 'meta');
+  meta.append(el('b', '', NET[item.network]));
+  if (item.author) meta.append(el('span', '', item.author));
+  if (item.posted_at) meta.append(el('span', '', ago(item.posted_at)));
+  if (item.stats?.reponses != null) meta.append(el('span', '', `${item.stats.reponses} réponses`));
+  if (item.stats?.jaime != null) meta.append(el('span', '', `${item.stats.jaime} j'aime`));
+  c.append(meta);
+  if (item.body) c.append(el('p', 'body', item.body));
+  const id = 'r' + Math.random().toString(36).slice(2);
+  const lab = el('label', '', item.network === 'actu' || item.mode === 'quote' ? 'Ton post' : 'Ta réponse'); lab.htmlFor = id;
+  const ta = el('textarea'); ta.id = id; ta.rows = 4; ta.value = item.reply || '';
+  const max = item.network === 'bluesky' ? 300 : 280;
+  // un article part avec son lien : 23 signes et une espace en plus
+  const count = el('div', 'count'), upd = () => { const n = xLen(ta.value) + (item.network === 'actu' ? 24 : 0); count.textContent = `${n} / ${max}`; count.classList.toggle('over', n > max); };
+  ta.oninput = upd; upd();
+  c.append(lab, ta, count);
+
+  const go = el('button', 'main'), row = el('div', 'row'), row2 = el('div', 'row');
+  const xid = item.network === 'x' && item.url.match(/status\/(\d+)/)?.[1];
+  const quoteUrl = () => `https://x.com/intent/post?text=${enc(ta.value)}&url=${enc(item.url)}`;
+  const replyUrl = () => `https://x.com/intent/post?in_reply_to=${xid}&text=${enc(ta.value)}`;
+  const asked = () => {
+    row.hidden = row2.hidden = true;
+    const q = el('div', 'row'), yes = el('button', 'main', 'C\'est posté'), no = el('button', '', 'Pas encore');
+    yes.onclick = () => onEnd('done'); no.onclick = () => { q.remove(); row.hidden = row2.hidden = false; };
+    q.append(yes, no); c.append(q);
+  };
+  const open = url => { window.open(url, '_blank', 'noopener'); asked(); };
+  if (item.network === 'bluesky') {
+    go.textContent = 'Copier et ouvrir le post';
+    go.onclick = () => { const p = copy(ta.value); open(item.url); p.then(ok => toast(ok ? 'Réponse copiée : colle-la sous le post' : 'Copie refusée : copie le texte à la main')); };
+  } else if (item.network === 'actu') { go.textContent = 'Publier sur X'; go.onclick = () => open(quoteUrl()); }
+  else {
+    const quoteFirst = item.mode === 'quote';
+    go.textContent = quoteFirst ? 'Citer sur X' : 'Répondre sur X'; go.onclick = () => open(quoteFirst ? quoteUrl() : replyUrl());
+    const alt = el('button', '', quoteFirst ? 'Répondre' : 'Citer'); alt.onclick = () => open(quoteFirst ? replyUrl() : quoteUrl());
+    row.append(alt);
+  }
+  row.prepend(go);
+  const fill = async () => {
+    other.disabled = true; other.textContent = 'Tirage…';
+    try { ta.value = await idea(item); upd(); } catch { toast('Tirage impossible, réessaie'); }
+    other.disabled = false; other.textContent = 'Autre idée';
+  };
+  const other = el('button', 'plain', 'Autre idée'); other.onclick = fill;
+  const see = el('a', 'plain btn', item.network === 'actu' ? 'Lire l\'article' : 'Voir le post'); see.href = item.url; see.target = '_blank'; see.rel = 'noopener noreferrer';
+  const skip = el('button', 'plain', 'Passer'); skip.onclick = () => onEnd('skipped');
+  row2.append(other, see, skip);
+  c.append(row, row2);
+  c.fill = () => { if (!ta.value) return fill(); };
+  return c;
+}
+
+let toastT;
+function toast(msg, undo) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  if (undo) { const b = el('button', '', 'Annuler'); b.onclick = () => { t.hidden = true; undo(); }; t.append(b); }
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 6000);
+}
+
+let doneCount = 0, lastRun = null;
+function info() {
+  const n = $('list').querySelectorAll('.post').length;
+  $('info').textContent = [n ? `${n} à traiter` : '', `${doneCount} posté${doneCount > 1 ? 's' : ''} cette semaine`, lastRun ? `derniers ajouts ${ago(lastRun)}` : ''].filter(Boolean).join(' · ');
+  let e = $('list').querySelector('.empty');
+  if (n) e?.remove(); else if (!e) $('list').append(el('p', 'empty', 'Rien à traiter. La liste se remplit vers 7 h et 17 h.'));
+}
+async function render() {
+  const d = await rpc('sillon_watch_list');
+  doneCount = d.done_7d; lastRun = d.last;
+  // X d'abord (les réponses y comptent le plus), puis Bluesky, puis les articles
+  const order = { x: 0, bluesky: 1, actu: 2 };
+  d.items.sort((a, b) => order[a.network] - order[b.network] || (b.posted_at || '').localeCompare(a.posted_at || ''));
+  $('list').replaceChildren();
+  const cards = d.items.map(it => {
+    const c = card(it, async status => {
+      const next = c.nextSibling; c.remove(); if (status === 'done') doneCount++; info();
+      const back = () => { $('list').insertBefore(c, next?.isConnected ? next : null); if (status === 'done') doneCount--; info(); };
+      try {
+        await rpc('sillon_watch_set', { p_id: it.id, p_status: status });
+        toast(status === 'done' ? 'Noté comme posté' : 'Passé', async () => { back(); try { await rpc('sillon_watch_set', { p_id: it.id, p_status: 'new' }); } catch (e) { toast(e.message); } });
+      } catch (e) { back(); toast('Pas enregistré : ' + e.message); }
+    });
+    $('list').append(c); return c;
+  });
+  info();
+  for (const c of cards) await c.fill(); // une réponse à la fois, pour ménager Deezer
+}
+
+/* ---- Recherches X et lien collé ---- */
+const SEARCHES = [
+  ['Les mêmes 20 chansons', '"same 20 songs"', 'top'], ['Besoin de nouvelle musique', '"need new music" -filter:replies', 'live'],
+  ['Demandes de conseils', '("music recommendations" OR "new music recs") min_faves:5 -filter:replies', 'top'], ['Discover Weekly raté', '"discover weekly" min_faves:3', 'top'],
+  ['Smart shuffle', '"smart shuffle" min_faves:3', 'top'], ['Algorithme Spotify', '"my spotify algorithm"', 'top'],
+  ['Musique IA', '("ai music" OR "ai slop") (spotify OR deezer) min_faves:20', 'top'], ['En français', '(algorithme OR algo) (spotify OR deezer) lang:fr', 'live'],
+];
+const since = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+for (const [name, q, f] of SEARCHES) {
+  const a = el('a', 'btn', name); a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.href = `https://x.com/search?q=${enc(`${q} since:${since}`)}&src=typed_query&f=${f}`;
+  $('searches').append(a);
+}
+$('paste').onsubmit = e => {
+  e.preventDefault();
+  const u = $('link').value.trim();
+  const x = u.match(/^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/(\w+)\/status\/(\d+)/), b = u.match(/^https:\/\/bsky\.app\/profile\/([^/]+)\/post\/\w+/);
+  if (!x && !b) { toast('Colle le lien d\'un post X ou Bluesky'); return; }
+  const item = { network: x ? 'x' : 'bluesky', theme: 'algo', mode: 'reply', author: '@' + (x || b)[1], url: x ? `https://x.com/${x[1]}/status/${x[2]}` : b[0] };
+  const c = card(item, async status => {
+    c.remove();
+    if (status !== 'done') return;
+    try { // gardé en base pour le compter, et ne pas le reproposer
+      await rpc('sillon_watch_add', { p_items: [item] });
+      const it = (await rpc('sillon_watch_list')).items.find(i => i.url === item.url);
+      if (it) await rpc('sillon_watch_set', { p_id: it.id, p_status: 'done' });
+      doneCount++; info(); toast('Noté comme posté');
+    } catch (err) { toast('Pas enregistré : ' + err.message); }
+  });
+  $('manual').replaceChildren(c); $('link').value = ''; c.fill();
+};
+
+async function start() {
+  if (!getKey()) { $('login').hidden = false; return; }
+  $('login').hidden = true; $('app').hidden = false; $('info').textContent = 'Chargement…';
+  try { await render(); } catch (e) {
+    if (e.denied) { $('app').hidden = true; $('login').hidden = false; $('err').textContent = e.message; }
+    else $('info').textContent = e.message + ' Recharge la page.';
+  }
+}
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  const v = $('key').value.trim().replace(/^.*k=/, ''); if (!v) return;
+  try { localStorage.setItem(KEY_STORE, v); } catch {}
+  $('key').value = ''; $('err').textContent = ''; start();
+};
+start();
+</script>
+</body>
+</html>

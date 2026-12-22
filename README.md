@@ -79,6 +79,14 @@ Toutes les 6 heures, `.github/workflows/health.yml` lance `tools/health.js` : si
 
 `admin.html` : visites, écoutes, partages, provenance des nouveaux visiteurs, retour à 7 jours, signalements regroupés par label et liste d'exclusion. Lecture seule. Il s'ouvre avec un lien secret (`admin.html#k=…`, conservé hors du dépôt) ; la base ne garde que l'empreinte SHA-256 de la clé (table `sillon_admin`, fonction `sillon_admin_data`). Pour changer de clé : remplacer l'empreinte dans `sillon_admin`.
 
+## Veille : page « À poster »
+
+`veille.html`, page privée (même clé que `admin.html`) : posts et articles repérés, réponse déjà écrite avec un vrai titre tiré au hasard, et un bouton qui ouvre X ou Bluesky. **Rien n'est jamais publié automatiquement** : X interdit les réponses déclenchées par mots-clés.
+
+- **En ligne, deux fois par jour** (6 h 10 et 16 h 10 UTC) : pg_cron (`sillon-veille`) appelle la fonction Supabase `sillon-veille` (sources : `tools/veille/index.ts` et `collecte.ts`), qui lit Bluesky et les actualités, puis remplit la table `sillon_watch`. Le jeton entre les deux est dans Vault (`sillon_watch_cron`). La réponse de la fonction liste les sources muettes (`alertes`). Google Actualités refuse souvent ce serveur : Bing prend le relais.
+- **X** ne se lit pas sans compte : ses posts viennent de la veille faite sur l'ordinateur (`node tools/veille/envoyer.js selection.json`), ou d'un lien collé dans la page après une des recherches toutes prêtes.
+- Accès par les fonctions `sillon_watch_*` seulement ; les posts disparaissent de la liste après 5 jours et de la base après 30 (`sillon_purge`).
+
 ## Mentions légales et données
 
 `legal.html` (français et anglais, lien dans « À propos ») : éditeur Flan Technique, anonyme à titre non professionnel (LCEN art. 6, III, 2), hébergeurs, et politique de confidentialité. Durées annoncées et appliquées chaque nuit par la tâche `sillon-purge-daily` (pg_cron, fonction `sillon_purge`) : synchronisation supprimée après 12 mois sans utilisation, signalements après 24 mois. Si une donnée change, mettre la page à jour.
